@@ -25,7 +25,7 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return handleOptions();
   try {
     requirePost(req);
-    const { admin, userClient } = await requireAdmin(req);
+    const { service, client } = await requireAdmin(req);
     const body = await readJsonBody<AdminAdjudicatorsBody>(req);
 
     if (body.action === 'create') {
@@ -39,7 +39,7 @@ Deno.serve(async (req) => {
       if (password.length < 6) throw new HttpError(400, 'Password must be at least 6 characters.');
       if (!assignedVenue) throw new HttpError(400, 'Select an allocated room/venue.');
 
-      const { data: created, error: createError } = await admin.auth.admin.createUser({
+      const { data: created, error: createError } = await service.auth.admin.createUser({
         email,
         password,
         email_confirm: true,
@@ -50,7 +50,7 @@ Deno.serve(async (req) => {
         throw new HttpError(400, createError?.message || 'Could not create adjudicator account.');
       }
 
-      const { data, error: rpcError } = await userClient.rpc('app_admin_upsert_adjudicator', {
+      const { data, error: rpcError } = await client.rpc('app_admin_upsert_adjudicator', {
         p_id: created.user.id,
         p_name: name,
         p_email: email,
@@ -58,7 +58,7 @@ Deno.serve(async (req) => {
       });
 
       if (rpcError) {
-        await admin.auth.admin.deleteUser(created.user.id);
+        await service.auth.admin.deleteUser(created.user.id);
         throw new HttpError(400, rpcError.message);
       }
 
@@ -76,7 +76,7 @@ Deno.serve(async (req) => {
       if (!EMAIL_RE.test(email)) throw new HttpError(400, 'Enter a valid email address.');
       if (!assignedVenue) throw new HttpError(400, 'Select an allocated room/venue.');
 
-      const { data, error: rpcError } = await userClient.rpc('app_admin_upsert_adjudicator', {
+      const { data, error: rpcError } = await client.rpc('app_admin_upsert_adjudicator', {
         p_id: id,
         p_name: name,
         p_email: email,
@@ -91,12 +91,12 @@ Deno.serve(async (req) => {
       const id = typeof body.id === 'string' ? body.id.trim() : '';
       if (!id) throw new HttpError(400, 'Missing adjudicator ID.');
 
-      const { data, error: rpcError } = await userClient.rpc('app_admin_remove_adjudicator', {
+      const { data, error: rpcError } = await client.rpc('app_admin_remove_adjudicator', {
         p_id: id,
       });
       if (rpcError) throw new HttpError(400, rpcError.message);
 
-      await admin.auth.admin.deleteUser(id);
+      await service.auth.admin.deleteUser(id);
       return jsonResponse({ ok: true, data });
     }
 
