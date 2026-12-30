@@ -141,7 +141,9 @@ export function AppShell() {
   const adminNav: NavItem[] = [
     { to: '/admin', label: 'Overview', icon: LayoutDashboard, end: true },
     { to: '/admin/teams', label: 'Teams', icon: UsersRound, badge: db.teams.length, badgeTone: 'muted' },
-    { to: '/admin/adjudicators', label: 'Adjudicators', icon: UserCheck },
+    ...(user.kind === 'admin' && user.role === 'Event Administrator'
+      ? [{ to: '/admin/adjudicators', label: 'Adjudicators', icon: UserCheck }]
+      : []),
     {
       to: '/admin/submissions',
       label: 'Submissions',
