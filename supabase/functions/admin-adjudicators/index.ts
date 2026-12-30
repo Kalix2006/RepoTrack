@@ -25,7 +25,7 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return handleOptions();
   try {
     requirePost(req);
-    const { adminClient, userClient } = await requireAdmin(req);
+    const { admin, userClient } = await requireAdmin(req);
     const body = await readJsonBody<AdminAdjudicatorsBody>(req);
 
     if (body.action === 'create') {
@@ -39,7 +39,7 @@ Deno.serve(async (req) => {
       if (password.length < 6) throw new HttpError(400, 'Password must be at least 6 characters.');
       if (!assignedVenue) throw new HttpError(400, 'Select an allocated room/venue.');
 
-      const { data: created, error: createError } = await adminClient.auth.admin.createUser({
+      const { data: created, error: createError } = await admin.auth.admin.createUser({
         email,
         password,
         email_confirm: true,
@@ -58,7 +58,7 @@ Deno.serve(async (req) => {
       });
 
       if (rpcError) {
-        await adminClient.auth.admin.deleteUser(created.user.id);
+        await admin.auth.admin.deleteUser(created.user.id);
         throw new HttpError(400, rpcError.message);
       }
 
@@ -96,7 +96,7 @@ Deno.serve(async (req) => {
       });
       if (rpcError) throw new HttpError(400, rpcError.message);
 
-      await adminClient.auth.admin.deleteUser(id);
+      await admin.auth.admin.deleteUser(id);
       return jsonResponse({ ok: true, data });
     }
 
