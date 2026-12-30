@@ -223,11 +223,11 @@ export async function resolveSessionUser(authUser: User): Promise<SessionUser | 
   const supabase = getSupabase();
   const { data: profileData, error: profileError } = await supabase
     .from('profiles')
-    .select('role, name, email')
+    .select('role, name, email, assigned_venue')
     .eq('id', authUser.id)
     .maybeSingle();
   if (profileError) throw profileError;
-  const profile = profileData as ProfileRow | null;
+  const profile = profileData as (ProfileRow & { assigned_venue?: string | null }) | null;
   const fallbackEmail = authUser.email ?? '';
 
   if (profile?.role === 'admin') {
@@ -237,6 +237,16 @@ export async function resolveSessionUser(authUser: User): Promise<SessionUser | 
       name: profile.name || fallbackEmail.split('@')[0] || 'Organizer',
       email: profile.email || fallbackEmail,
       role: 'Event Administrator',
+    };
+  }
+
+  if (profile?.role === 'adjudicator') {
+    return {
+      kind: 'admin',
+      id: authUser.id,
+      name: profile.name || fallbackEmail.split('@')[0] || 'Adjudicator',
+      email: profile.email || fallbackEmail,
+      role: profile.assigned_venue ? `Adjudicator · ${profile.assigned_venue}` : 'Adjudicator',
     };
   }
 
