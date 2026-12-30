@@ -170,6 +170,7 @@ export interface DataContextValue {
   verifySubmission: (input: ReviewInput) => Promise<ActionResult<Submission>>;
   requestChanges: (input: RequestChangesInput) => Promise<ActionResult<Submission>>;
   setSubmissionLock: (input: LockInput) => Promise<ActionResult<Submission>>;
+  clearSubmission: (submissionId: string, actor: LockInput['actor']) => Promise<ActionResult<{ deletedId: string }>>;
 }
 
 const DataContext = createContext<DataContextValue | null>(null);
@@ -694,6 +695,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
     },
     [commit, refreshWorkspace],
   );
+
 
   const deleteTeam = useCallback(
     async ({ teamId, actor }: DeleteTeamInput): Promise<ActionResult> => {
@@ -1631,6 +1633,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
     [commit, refreshWorkspace],
   );
 
+
   const requestChanges = useCallback(
     async ({ submissionId, actor, note }: RequestChangesInput): Promise<ActionResult<Submission>> => {
       const current = dbRef.current;
@@ -1701,6 +1704,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
     [commit, refreshWorkspace],
   );
 
+
   const setSubmissionLock = useCallback(
     async ({ submissionId, actor, locked }: LockInput): Promise<ActionResult<Submission>> => {
       const current = dbRef.current;
@@ -1760,6 +1764,56 @@ export function DataProvider({ children }: { children: ReactNode }) {
     [commit, refreshWorkspace],
   );
 
+
+  const clearSubmission = useCallback(
+    async (
+      submissionId: string,
+      actor: LockInput['actor'],
+    ): Promise<ActionResult<{ deletedId: string }>> => {
+      const current = dbRef.current;
+      if (!current) return { ok: false, error: 'Workspace is still loading. Try again.' };
+      if (!isAdmin(actor)) return { ok: false, error: 'Only organizers can clear submissions.' };
+
+      if (isProduction) {
+        const result = await callRpc<{ deletedId: string }>('app_clear_submission', {
+          p_submission_id: submissionId,
+        });
+        if (!result.ok) return result;
+        const latest = dbRef.current;
+        if (latest) {
+          dbRef.current = {
+            ...latest,
+            submissions: latest.submissions.filter((item) => item.id !== submissionId),
+          };
+          setDb(dbRef.current);
+        }
+        await refreshWorkspace({ silent: true });
+        return { ok: true, data: result.data };
+      }
+
+      const submission = current.submissions.find((item) => item.id === submissionId);
+      if (!submission) return { ok: false, error: 'Submission not found.' };
+      const team = current.teams.find((item) => item.id === submission.teamId);
+
+      commit((state) =>
+        appendLog(
+          {
+            ...state,
+            submissions: state.submissions.filter((item) => item.id !== submissionId),
+          },
+          makeLog(
+            actor,
+            'submission.cleared',
+            `${team?.teamCode ?? 'Team'} · ${submission.repoFullName}`,
+            'Cleared student submission',
+          ),
+        ),
+      );
+      return { ok: true, data: { deletedId: submissionId } };
+    },
+    [commit, refreshWorkspace],
+  );
+
   const value = useMemo<DataContextValue>(
     () => ({
       db,
@@ -1782,6 +1836,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       verifySubmission,
       requestChanges,
       setSubmissionLock,
+      clearSubmission,
     }),
     [
       db,
@@ -1804,6 +1859,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       verifySubmission,
       requestChanges,
       setSubmissionLock,
+      clearSubmission,
     ],
   );
 

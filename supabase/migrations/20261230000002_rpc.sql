@@ -1194,6 +1194,42 @@ begin
 end;
 $$;
 
+create or replace function public.app_clear_submission(p_submission_id text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_sub public.submissions%rowtype;
+  v_team_code text;
+begin
+  perform public._require_admin();
+
+  delete from public.submissions
+  where id = p_submission_id
+  returning * into v_sub;
+
+  if not found then
+    raise exception 'Submission not found.';
+  end if;
+
+  select team_code into v_team_code
+  from public.teams
+  where id = v_sub.team_id;
+
+  insert into public.audit_logs (action, actor, target_id, summary)
+  values (
+    'submission.cleared',
+    public._actor_json(),
+    p_submission_id,
+    'Cleared submission for ' || coalesce(v_team_code, v_sub.team_id)
+  );
+
+  return jsonb_build_object('deletedId', v_sub.id);
+end;
+$$;
+
 -- Finalizes a verified submission after the Edge Function uploaded new key logs.
 -- Returns { ok: false, error } for user-facing rejections (the duplicate-blocked audit entry
 -- is kept), or { ok: true, data: submission, removedPaths } on success.
@@ -1581,6 +1617,8 @@ revoke all on function public.app_request_changes(text, text) from public, anon;
 grant execute on function public.app_request_changes(text, text) to authenticated;
 revoke all on function public.app_set_submission_lock(text, boolean) from public, anon;
 grant execute on function public.app_set_submission_lock(text, boolean) to authenticated;
+revoke all on function public.app_clear_submission(text) from public, anon;
+grant execute on function public.app_clear_submission(text) to authenticated;
 
 revoke all on function public.app_take_submit_attempt() from public, anon;
 grant execute on function public.app_take_submit_attempt() to authenticated;

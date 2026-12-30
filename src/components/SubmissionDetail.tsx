@@ -15,6 +15,7 @@ import {
   LockOpen,
   MessageSquareWarning,
   Star,
+  Trash2,
   UserRound,
 } from 'lucide-react';
 import { useAuth } from '../store/AuthContext';
@@ -50,11 +51,11 @@ export function SubmissionDetail({
   submitterName,
   className,
 }: SubmissionDetailProps) {
-  const { db, verifySubmission, requestChanges, setSubmissionLock } = useData();
+  const { db, verifySubmission, requestChanges, setSubmissionLock, clearSubmission } = useData();
   const { user } = useAuth();
   const toast = useToast();
 
-  const [busyAction, setBusyAction] = useState<'verify' | 'lock' | null>(null);
+  const [busyAction, setBusyAction] = useState<'verify' | 'lock' | 'clear' | null>(null);
   const [changesOpen, setChangesOpen] = useState(false);
   const [note, setNote] = useState('');
   const [noteError, setNoteError] = useState<string | null>(null);
@@ -124,6 +125,27 @@ export function SubmissionDetail({
       }
     } catch {
       toast.error('Could not update the lock', 'Check your connection and try again.');
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleClearSubmission = async () => {
+    if (!user || busyAction !== null) return;
+    const confirmed = window.confirm(
+      `Clear the submission for ${submitterLabel} (${submission.repoFullName})? The student will be able to submit again.`,
+    );
+    if (!confirmed) return;
+    setBusyAction('clear');
+    try {
+      const result = await clearSubmission(submission.id, actorFromUser(user));
+      if (result.ok) {
+        toast.success('Submission cleared', `${submitterLabel} can submit a repository again.`);
+      } else {
+        toast.error('Could not clear submission', result.error);
+      }
+    } catch {
+      toast.error('Could not clear submission', 'Something went wrong. Try again.');
     } finally {
       setBusyAction(null);
     }
@@ -514,6 +536,21 @@ export function SubmissionDetail({
                 <Lock size={16} aria-hidden="true" />
               )}
               {submission.locked ? 'Unlock link' : 'Lock link'}
+            </button>
+
+            <button
+              type="button"
+              className="btn-rt btn-rt--ghost"
+              style={{ color: 'var(--rt-danger, #dc2626)' }}
+              onClick={() => void handleClearSubmission()}
+              disabled={busyAction !== null}
+            >
+              {busyAction === 'clear' ? (
+                <Loader2 size={16} className="spin" aria-hidden="true" />
+              ) : (
+                <Trash2 size={16} aria-hidden="true" />
+              )}
+              Clear submission
             </button>
           </div>
         </div>
