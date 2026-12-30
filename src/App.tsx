@@ -7,6 +7,7 @@ import { AdminOverview } from './pages/admin/AdminOverview';
 import { ReportsPage } from './pages/admin/ReportsPage';
 import { SubmissionsPage } from './pages/admin/SubmissionsPage';
 import { TeamDetailPage } from './pages/admin/TeamDetailPage';
+import { AdjudicatorsPage } from './pages/admin/AdjudicatorsPage';
 import { TeamsPage } from './pages/admin/TeamsPage';
 import { LoginPage } from './pages/LoginPage';
 import { NotFoundPage } from './pages/NotFoundPage';
@@ -25,6 +26,7 @@ export default function App() {
           <Route path="/admin" element={<AppShell />}>
             <Route index element={<AdminOverview />} />
             <Route path="teams" element={<TeamsPage />} />
+            <Route path="adjudicators" element={<AdjudicatorsPage />} />
             <Route path="teams/:teamId" element={<TeamDetailPage />} />
             <Route path="submissions" element={<SubmissionsPage />} />
             <Route path="reports" element={<ReportsPage />} />

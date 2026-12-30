@@ -1203,8 +1203,11 @@ as $$
 declare
   v_sub public.submissions%rowtype;
   v_team_code text;
+  v_actor jsonb;
 begin
-  perform public._require_admin();
+  if not public.is_admin() then
+    raise exception 'Only organizers can clear submissions.' using errcode = '42501';
+  end if;
 
   delete from public.submissions
   where id = p_submission_id
@@ -1218,12 +1221,14 @@ begin
   from public.teams
   where id = v_sub.team_id;
 
-  insert into public.audit_logs (action, actor, target_id, summary)
-  values (
+  v_actor := public._actor_json();
+  perform public._audit(
+    (v_actor->>'id')::uuid,
+    v_actor->>'name',
+    v_actor->>'role',
     'submission.cleared',
-    public._actor_json(),
-    p_submission_id,
-    'Cleared submission for ' || coalesce(v_team_code, v_sub.team_id)
+    coalesce(v_team_code, 'Team') || ' · ' || v_sub.repo_full_name,
+    'Cleared student submission'
   );
 
   return jsonb_build_object('deletedId', v_sub.id);

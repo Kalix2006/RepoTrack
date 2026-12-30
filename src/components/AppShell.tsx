@@ -8,6 +8,7 @@ import {
   LogOut,
   Menu,
   ScrollText,
+  UserCheck,
   UsersRound,
   X,
 } from 'lucide-react';
@@ -32,6 +33,7 @@ interface NavItem {
 function pageTitleFor(pathname: string): string {
   if (pathname.startsWith('/admin/teams/')) return 'Team details';
   if (pathname === '/admin/teams') return 'Teams';
+  if (pathname === '/admin/adjudicators') return 'Adjudicators';
   if (pathname === '/admin/submissions') return 'Submissions';
   if (pathname === '/admin/reports') return 'Reports';
   if (pathname === '/admin/activity') return 'Activity log';
@@ -139,6 +141,7 @@ export function AppShell() {
   const adminNav: NavItem[] = [
     { to: '/admin', label: 'Overview', icon: LayoutDashboard, end: true },
     { to: '/admin/teams', label: 'Teams', icon: UsersRound, badge: db.teams.length, badgeTone: 'muted' },
+    { to: '/admin/adjudicators', label: 'Adjudicators', icon: UserCheck },
     {
       to: '/admin/submissions',
       label: 'Submissions',

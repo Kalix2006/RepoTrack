@@ -44,6 +44,7 @@ import {
   submissionOwnerId,
 } from '../lib/utils';
 import type {
+  AdjudicatorAccount,
   ActionResult,
   AuditActor,
   AuditLog,
@@ -171,6 +172,10 @@ export interface DataContextValue {
   requestChanges: (input: RequestChangesInput) => Promise<ActionResult<Submission>>;
   setSubmissionLock: (input: LockInput) => Promise<ActionResult<Submission>>;
   clearSubmission: (submissionId: string, actor: LockInput['actor']) => Promise<ActionResult<{ deletedId: string }>>;
+  listAdjudicators: () => Promise<ActionResult<AdjudicatorAccount[]>>;
+  createAdjudicator: (input: { name: string; email: string; password: string; assignedVenue: string }) => Promise<ActionResult<AdjudicatorAccount>>;
+  updateAdjudicator: (input: { id: string; name: string; email: string; assignedVenue: string }) => Promise<ActionResult<AdjudicatorAccount>>;
+  removeAdjudicator: (id: string) => Promise<ActionResult<{ deletedId: string }>>;
 }
 
 const DataContext = createContext<DataContextValue | null>(null);
@@ -1814,6 +1819,80 @@ export function DataProvider({ children }: { children: ReactNode }) {
     [commit, refreshWorkspace],
   );
 
+  const listAdjudicators = useCallback(async (): Promise<ActionResult<AdjudicatorAccount[]>> => {
+    if (!isProduction) {
+      return { ok: true, data: [] };
+    }
+    return callRpc<AdjudicatorAccount[]>('app_list_adjudicators', {});
+  }, []);
+
+  const createAdjudicator = useCallback(
+    async (input: {
+      name: string;
+      email: string;
+      password: string;
+      assignedVenue: string;
+    }): Promise<ActionResult<AdjudicatorAccount>> => {
+      if (!isProduction) {
+        return {
+          ok: true,
+          data: {
+            id: `adj-${Date.now()}`,
+            name: input.name,
+            email: input.email,
+            assignedVenue: input.assignedVenue,
+            createdAt: new Date().toISOString(),
+          },
+        };
+      }
+      const res = await callFunction<AdjudicatorAccount>('admin-adjudicators', {
+        action: 'create',
+        ...input,
+      });
+      if (res.ok) await refreshWorkspace({ silent: true });
+      return res;
+    },
+    [refreshWorkspace],
+  );
+
+  const updateAdjudicator = useCallback(
+    async (input: {
+      id: string;
+      name: string;
+      email: string;
+      assignedVenue: string;
+    }): Promise<ActionResult<AdjudicatorAccount>> => {
+      if (!isProduction) {
+        return {
+          ok: true,
+          data: { ...input, createdAt: new Date().toISOString() },
+        };
+      }
+      const res = await callFunction<AdjudicatorAccount>('admin-adjudicators', {
+        action: 'update',
+        ...input,
+      });
+      if (res.ok) await refreshWorkspace({ silent: true });
+      return res;
+    },
+    [refreshWorkspace],
+  );
+
+  const removeAdjudicator = useCallback(
+    async (id: string): Promise<ActionResult<{ deletedId: string }>> => {
+      if (!isProduction) {
+        return { ok: true, data: { deletedId: id } };
+      }
+      const res = await callFunction<{ deletedId: string }>('admin-adjudicators', {
+        action: 'remove',
+        id,
+      });
+      if (res.ok) await refreshWorkspace({ silent: true });
+      return res;
+    },
+    [refreshWorkspace],
+  );
+
   const value = useMemo<DataContextValue>(
     () => ({
       db,
@@ -1837,6 +1916,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
       requestChanges,
       setSubmissionLock,
       clearSubmission,
+      listAdjudicators,
+      createAdjudicator,
+      updateAdjudicator,
+      removeAdjudicator,
     }),
     [
       db,
@@ -1860,6 +1943,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
       requestChanges,
       setSubmissionLock,
       clearSubmission,
+      listAdjudicators,
+      createAdjudicator,
+      updateAdjudicator,
+      removeAdjudicator,
     ],
   );
 

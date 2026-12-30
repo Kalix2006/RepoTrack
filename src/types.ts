@@ -28,6 +28,14 @@ export interface Adjudicator {
   createdAt: string;
 }
 
+export interface AdjudicatorAccount {
+  id: string;
+  name: string;
+  email: string;
+  assignedVenue: string;
+  createdAt: string;
+}
+
 /** Tri-state Yes / No flag from the master log book (`null` = not recorded yet). */
 export type YesNo = boolean | null;
 
