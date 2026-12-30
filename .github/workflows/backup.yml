@@ -1,0 +1,35 @@
+name: Database backup
+
+# Daily logical backup of the Supabase Postgres database (kept as a workflow artifact for 14 days).
+# Required repository secret: SUPABASE_DB_URL (Postgres connection string with the database password).
+
+on:
+  schedule:
+    - cron: '30 20 * * *' # 02:00 IST
+  workflow_dispatch:
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Dump Postgres database
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ]; then
+            echo "SUPABASE_DB_URL secret is not set." >&2
+            exit 1
+          fi
+          mkdir -p backups
+          docker run --rm --network host -e SUPABASE_DB_URL -v "$PWD/backups:/backups" \
+            postgres:17-alpine sh -c \
+            'pg_dump --no-owner --no-privileges --dbname "$SUPABASE_DB_URL" --file "/backups/repotrack-$(date -u +%Y%m%dT%H%M%SZ).sql"'
+          ls -lh backups
+
+      - name: Upload backup artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: repotrack-db-backup-${{ github.run_id }}
+          path: backups/*.sql
+          retention-days: 14
+          if-no-files-found: error

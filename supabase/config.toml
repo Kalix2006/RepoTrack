@@ -1,0 +1,18 @@
+project_id = "repotrack"
+
+# JWT verification is done inside each function against Supabase Auth
+# (service role `auth.getUser`), so the gateway does not block CORS preflights.
+[functions.health]
+verify_jwt = false
+
+[functions.submit-repository]
+verify_jwt = false
+
+[functions.key-log]
+verify_jwt = false
+
+[functions.admin-import]
+verify_jwt = false
+
+[functions.admin-students]
+verify_jwt = false

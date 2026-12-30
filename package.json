@@ -1,0 +1,33 @@
+{
+  "name": "repotrack",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "RepoTrack — a centralized team-based GitHub repository submission registry for large-scale college events.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc -b --pretty false",
+    "seed:supabase": "node scripts/seed-supabase.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/bricolage-grotesque": "^6.0.2",
+    "@fontsource-variable/dm-sans": "^6.0.1",
+    "@fontsource-variable/jetbrains-mono": "^6.0.1",
+    "@supabase/supabase-js": "^2.121.0",
+    "bootstrap": "^5.3.9",
+    "lucide-react": "^1.96.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.8",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  }
+}

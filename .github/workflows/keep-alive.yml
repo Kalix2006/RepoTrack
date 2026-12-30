@@ -1,0 +1,26 @@
+name: Supabase keep-alive
+
+# Free Supabase projects pause after a week without activity. Pinging the public
+# health function twice a week keeps the project awake for the event window.
+# Required repository secret: SUPABASE_FUNCTIONS_URL (e.g. https://<ref>.supabase.co/functions/v1)
+
+on:
+  schedule:
+    - cron: '17 3 * * 1,4'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping RepoTrack health function
+        env:
+          SUPABASE_FUNCTIONS_URL: ${{ secrets.SUPABASE_FUNCTIONS_URL }}
+        run: |
+          if [ -z "$SUPABASE_FUNCTIONS_URL" ]; then
+            echo "SUPABASE_FUNCTIONS_URL secret is not set." >&2
+            exit 1
+          fi
+          curl --fail --silent --show-error --max-time 30 --retry 2 --retry-delay 5 \
+            "${SUPABASE_FUNCTIONS_URL%/}/health"
+          echo
