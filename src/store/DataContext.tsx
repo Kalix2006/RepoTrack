@@ -1780,10 +1780,14 @@ export function DataProvider({ children }: { children: ReactNode }) {
       if (!isAdmin(actor)) return { ok: false, error: 'Only organizers can clear submissions.' };
 
       if (isProduction) {
-        const result = await callRpc<{ deletedId: string }>('app_clear_submission', {
-          p_submission_id: submissionId,
-        });
+        const result = await callRpc<{ deletedId: string; removedPaths?: string[] }>(
+          'app_clear_submission',
+          { p_submission_id: submissionId },
+        );
         if (!result.ok) return result;
+        if (result.data.removedPaths && result.data.removedPaths.length > 0) {
+          await getSupabase().storage.from('key-logs').remove(result.data.removedPaths);
+        }
         const latest = dbRef.current;
         if (latest) {
           dbRef.current = {

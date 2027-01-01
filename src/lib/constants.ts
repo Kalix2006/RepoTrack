@@ -24,7 +24,7 @@ export const DB_VERSION = 3;
 /** Key-log upload rules: up to 4 plain-text `.log` files, 128 KB each. */
 export const KEY_LOG_EXTENSION = '.log';
 export const KEY_LOG_MAX_BYTES = 128 * 1024;
-export const KEY_LOG_MAX_FILES = 4;
+export const KEY_LOG_MAX_FILES = Infinity;
 
 export const DEMO_ADMIN = {
   name: 'Meera Krishnan',

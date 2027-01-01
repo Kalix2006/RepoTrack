@@ -2,6 +2,7 @@ import { useState } from 'react';
 import {
   Check,
   CheckCircle2,
+  Download,
   CircleDot,
   Clock3,
   Code2,
@@ -55,7 +56,7 @@ export function SubmissionDetail({
   const { user } = useAuth();
   const toast = useToast();
 
-  const [busyAction, setBusyAction] = useState<'verify' | 'lock' | 'clear' | null>(null);
+  const [busyAction, setBusyAction] = useState<'verify' | 'lock' | 'clear' | 'apk' | null>(null);
   const [changesOpen, setChangesOpen] = useState(false);
   const [note, setNote] = useState('');
   const [noteError, setNoteError] = useState<string | null>(null);
@@ -146,6 +147,56 @@ export function SubmissionDetail({
       }
     } catch {
       toast.error('Could not clear submission', 'Something went wrong. Try again.');
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleDownloadApk = async () => {
+    if (busyAction !== null) return;
+    setBusyAction('apk');
+    try {
+      const proxy = (import.meta.env.VITE_GITHUB_PROXY_URL as string | undefined)?.replace(/\/+$/, '');
+      const base = proxy || 'https://api.github.com';
+      const branch = encodeURIComponent(submission.defaultBranch || 'main');
+      const treeRes = await fetch(
+        `${base}/repos/${submission.repoFullName}/git/trees/${branch}?recursive=1`,
+      );
+      const apks: Array<{ name: string; url: string }> = [];
+      if (treeRes.ok) {
+        const data = (await treeRes.json()) as {
+          tree?: Array<{ type: string; path: string }>;
+        };
+        for (const item of data.tree ?? []) {
+          if (item.type === 'blob' && item.path.toLowerCase().endsWith('.apk')) {
+            apks.push({
+              name: item.path.split('/').pop() || 'app.apk',
+              url: `https://raw.githubusercontent.com/${submission.repoFullName}/${branch}/${item.path}`,
+            });
+          }
+        }
+      }
+      if (apks.length === 0) {
+        const relRes = await fetch(`${base}/repos/${submission.repoFullName}/releases/latest`);
+        if (relRes.ok) {
+          const rel = (await relRes.json()) as {
+            assets?: Array<{ name: string; browser_download_url: string }>;
+          };
+          for (const asset of rel.assets ?? []) {
+            if (asset.name.toLowerCase().endsWith('.apk')) {
+              apks.push({ name: asset.name, url: asset.browser_download_url });
+            }
+          }
+        }
+      }
+      if (apks.length === 0) {
+        toast.info('No APK found', 'No .apk file was found in this repository or its latest release.');
+        return;
+      }
+      window.open(apks[0].url, '_blank', 'noopener,noreferrer');
+      toast.success('APK download started', apks[0].name);
+    } catch {
+      toast.error('Could not check repository', 'Check your connection and try again.');
     } finally {
       setBusyAction(null);
     }
@@ -536,6 +587,20 @@ export function SubmissionDetail({
                 <Lock size={16} aria-hidden="true" />
               )}
               {submission.locked ? 'Unlock link' : 'Lock link'}
+            </button>
+
+            <button
+              type="button"
+              className="btn-rt btn-rt--outline"
+              onClick={() => void handleDownloadApk()}
+              disabled={busyAction !== null}
+            >
+              {busyAction === 'apk' ? (
+                <Loader2 size={16} className="spin" aria-hidden="true" />
+              ) : (
+                <Download size={16} aria-hidden="true" />
+              )}
+              Download APK
             </button>
 
             <button

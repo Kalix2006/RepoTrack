@@ -12,9 +12,9 @@ create table if not exists public.event_settings (
   short_name text not null,
   organiser text not null,
   edition text not null,
-  max_teams integer not null default 300 check (max_teams > 0),
+  max_teams integer not null default 285 check (max_teams > 0),
   max_members_per_team integer not null default 4 check (max_members_per_team > 0),
-  max_students integer not null default 1200 check (max_students > 0),
+  max_students integer not null default 1138 check (max_students > 0),
   updated_at timestamptz not null default now()
 );
 
@@ -26,10 +26,10 @@ values
     'Most Mobile Applications Developed with AI Assistance by a Team in 12 Hours',
     'World Record Attempt',
     'School of Computing Sciences',
-    'Official Log Book · 2026',
-    300,
+    'Official Log Book · 2027',
+    285,
     4,
-    1200
+    1138
   )
 on conflict (id) do nothing;
 

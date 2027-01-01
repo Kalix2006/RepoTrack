@@ -237,3 +237,11 @@ revoke all on function public.app_admin_upsert_adjudicator(uuid, text, text, tex
 grant execute on function public.app_admin_upsert_adjudicator(uuid, text, text, text) to authenticated;
 revoke all on function public.app_admin_remove_adjudicator(uuid) from public, anon;
 grant execute on function public.app_admin_remove_adjudicator(uuid) to authenticated;
+
+-- 6. Allow 'adjudicator' in audit_logs.actor_role
+alter table public.audit_logs
+  drop constraint if exists audit_logs_actor_role_check;
+
+alter table public.audit_logs
+  add constraint audit_logs_actor_role_check
+  check (actor_role in ('admin', 'adjudicator', 'student_leader', 'student', 'system'));

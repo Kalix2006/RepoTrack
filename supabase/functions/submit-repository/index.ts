@@ -16,7 +16,7 @@ import {
   type GitHubRepoMetadata,
 } from '../_shared/github.ts';
 
-const MAX_KEY_LOGS = 4;
+const MAX_KEY_LOGS = Number.POSITIVE_INFINITY;
 const MAX_KEY_LOG_BYTES = 131_072;
 const CACHE_TTL_MS = 10 * 60 * 1000;
 const utf8 = new TextEncoder();

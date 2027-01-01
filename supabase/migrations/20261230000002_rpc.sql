@@ -1011,8 +1011,17 @@ declare
   v_actor jsonb;
   v_now timestamptz := now();
 begin
-  if not public.is_admin() then
-    raise exception 'Only organizers can verify submissions.' using errcode = '42501';
+  if not public.is_admin() and not (
+    public.is_adjudicator()
+    and exists (
+      select 1
+      from public.submissions s
+      join public.teams t on t.id = s.team_id
+      where s.id = p_submission_id
+        and lower(trim(t.venue)) = lower(trim(public.adjudicator_venue()))
+    )
+  ) then
+    raise exception 'Only organizers or the room adjudicator can verify submissions.' using errcode = '42501';
   end if;
 
   select * into v_sub from public.submissions where id = p_submission_id for update;
@@ -1068,8 +1077,17 @@ declare
   v_actor jsonb;
   v_now timestamptz := now();
 begin
-  if not public.is_admin() then
-    raise exception 'Only organizers can request changes.' using errcode = '42501';
+  if not public.is_admin() and not (
+    public.is_adjudicator()
+    and exists (
+      select 1
+      from public.submissions s
+      join public.teams t on t.id = s.team_id
+      where s.id = p_submission_id
+        and lower(trim(t.venue)) = lower(trim(public.adjudicator_venue()))
+    )
+  ) then
+    raise exception 'Only organizers or the room adjudicator can request changes.' using errcode = '42501';
   end if;
 
   select * into v_sub from public.submissions where id = p_submission_id for update;
@@ -1124,8 +1142,17 @@ declare
   v_team public.teams;
   v_actor jsonb;
 begin
-  if not public.is_admin() then
-    raise exception 'Only organizers can lock submissions.' using errcode = '42501';
+  if not public.is_admin() and not (
+    public.is_adjudicator()
+    and exists (
+      select 1
+      from public.submissions s
+      join public.teams t on t.id = s.team_id
+      where s.id = p_submission_id
+        and lower(trim(t.venue)) = lower(trim(public.adjudicator_venue()))
+    )
+  ) then
+    raise exception 'Only organizers or the room adjudicator can lock submissions.' using errcode = '42501';
   end if;
 
   select * into v_sub from public.submissions where id = p_submission_id for update;
@@ -1204,10 +1231,25 @@ declare
   v_sub public.submissions%rowtype;
   v_team_code text;
   v_actor jsonb;
+  v_paths text[];
 begin
-  if not public.is_admin() then
-    raise exception 'Only organizers can clear submissions.' using errcode = '42501';
+  if not public.is_admin() and not (
+    public.is_adjudicator()
+    and exists (
+      select 1
+      from public.submissions s
+      join public.teams t on t.id = s.team_id
+      where s.id = p_submission_id
+        and lower(trim(t.venue)) = lower(trim(public.adjudicator_venue()))
+    )
+  ) then
+    raise exception 'Only organizers or the room adjudicator can clear submissions.' using errcode = '42501';
   end if;
+
+  select coalesce(array_agg(storage_path), array[]::text[])
+  into v_paths
+  from public.key_logs
+  where submission_id = p_submission_id;
 
   delete from public.submissions
   where id = p_submission_id
@@ -1231,7 +1273,7 @@ begin
     'Cleared student submission'
   );
 
-  return jsonb_build_object('deletedId', v_sub.id);
+  return jsonb_build_object('deletedId', v_sub.id, 'removedPaths', coalesce(v_paths, array[]::text[]));
 end;
 $$;
 
