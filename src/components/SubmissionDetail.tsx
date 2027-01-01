@@ -156,8 +156,7 @@ export function SubmissionDetail({
     if (busyAction !== null) return;
     setBusyAction('apk');
     try {
-      const proxy = (import.meta.env.VITE_GITHUB_PROXY_URL as string | undefined)?.replace(/\/+$/, '');
-      const base = proxy || 'https://api.github.com';
+      const base = 'https://api.github.com';
       const branch = encodeURIComponent(submission.defaultBranch || 'main');
       const treeRes = await fetch(
         `${base}/repos/${submission.repoFullName}/git/trees/${branch}?recursive=1`,
